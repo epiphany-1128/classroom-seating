@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교실 자리 배치</title>
+<meta name="claude:search" content="담임교사를 위한 교실 자리 배치 웹앱입니다. 학생 명단을 붙여넣거나 엑셀로 올리고, 분단과 줄을 교실에 맞게 설정하고, 분리·짝·자리 고정·앞줄 조건을 넣어 자동으로 자리를 배치하거나 직접 옮깁니다. 교실 모드에서는 3, 2, 1 카운트다운 뒤 이름이 적힌 연보라·민트 포스트잇이 오트밀색 교실 바닥 위로 촤라락 펼쳐집니다. 기록 저장과 복원, 이미지 저장, 인쇄, 백업을 지원합니다.">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="artifact-thumbnail" href="og-image.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="교실 자리 배치">
+<meta property="og:description" content="버튼 하나로 공정하고 즐거운 자리 바꾸기">
+<meta property="og:url" content="https://epiphany-1128.github.io/classroom-seating/">
+<meta property="og:image" content="https://epiphany-1128.github.io/classroom-seating/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light;--ink:#111;--line:#d7dbe3;--navy:#1e3a8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;border:1px solid #c5cbd6;border-radius:8px;padding:8px 10px;background:#fff;min-height:44px}
+input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px}
+textarea{min-height:140px;width:100%;resize:vertical}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 10px}
+.muted{color:#555;font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid #c5cbd6;border-radius:10px;background:#fff;color:#111;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:#f3f5f9}
+.btn.main{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.main:hover{background:#17306f}
+.btn.danger{color:#b42318;border-color:#f1b4ae}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.row-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* 머리 */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:22px;line-height:1.1;margin:0;display:flex;align-items:center;gap:8px}
+header h1 img{width:22px;height:22px}
+header .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+nav{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{flex:none;border:0;background:none;padding:12px 14px;font-weight:700;color:#555;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:44px}
+nav button[aria-selected=true]{color:var(--navy);border-color:var(--navy)}
+.panel{display:none;padding:14px 16px 40px;max-width:1240px;margin:0 auto}
+.panel.on{display:block}
+#p-seat{max-width:none}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+
+/* 배치 화면 */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.selbar{display:none;flex-wrap:wrap;gap:8px;align-items:center;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:6px 10px;margin-bottom:8px}
+.selbar.on{display:flex}
+.stage{height:calc(100vh - 250px);min-height:340px;display:flex;justify-content:center;align-items:center}
+.tray{margin-top:10px;border:1px dashed #c5cbd6;border-radius:10px;padding:8px 10px;display:none}
+.tray.on{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid #c5cbd6;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:700;min-height:38px}
+.chip[aria-pressed=true]{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
+
+/* 교실 */
+.room{--s:80px;position:relative;background:#e4ebf2;border:2px solid #b9c4d0;border-radius:8px;padding:calc(var(--s)*.14);display:flex;flex-direction:column;align-items:stretch}
+.floor{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:calc(var(--s)*.18);padding:calc(var(--s)*.25) calc(var(--s)*.22);
+ background:repeating-linear-gradient(90deg,#ece3d3 0,#ece3d3 calc(var(--s)*.36),#e3d7c3 calc(var(--s)*.36),#e3d7c3 calc(var(--s)*.38));border:2px solid #cbbba0}
+.board{height:calc(var(--s)*.34);margin:0 24%;background:linear-gradient(#2f6b4f,#24563f);border:calc(var(--s)*.05) solid #9aa3ad;border-radius:4px;color:#fff;font-weight:800;font-size:calc(var(--s)*.19);display:grid;place-items:center;letter-spacing:.1em}
+.seats{display:flex;flex-direction:column;gap:calc(var(--s)*.24)}
+.srow{display:flex;gap:calc(var(--s)*.42)}
+.col{display:flex;gap:calc(var(--s)*.1)}
+.seat{width:var(--s);aspect-ratio:1;position:relative;padding:0;border:0;background:none;display:block}
+.seat.off{visibility:hidden}
+.seat[data-seat]{cursor:pointer}
+.purple{--bg:#d3c8ea;--dk:#b4a2dc;--band:#c2b4e2;--clip:#5b47a8;--ln:#a996d6}
+.mint{--bg:#c9eee6;--dk:#93d8c9;--band:#b2e4d9;--clip:#23927f;--ln:#86d0c0}
+.note{position:relative;width:100%;height:100%;background:var(--bg);box-shadow:0 2px 3px #0002,0 6px 10px -6px #0003;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:calc(var(--s)*.06);line-height:1.1;text-align:center;transform:rotate(var(--rot,0deg))}
+.nm{font-weight:800;font-size:calc(var(--s)*.27);white-space:nowrap;color:#111;position:relative}
+.d0::before,.d4::before{content:"";position:absolute;width:calc(var(--s)*.42);height:calc(var(--s)*.15);background:#e9eaecc4;box-shadow:0 1px 1px #0001;
+ clip-path:polygon(0 0,8% 18%,0 36%,8% 54%,0 72%,8% 90%,0 100%,100% 100%,92% 82%,100% 64%,92% 46%,100% 28%,92% 10%,100% 0)}
+.d0::before{top:calc(var(--s)*-.07);left:50%;transform:translateX(-50%)}
+.d4::before{top:calc(var(--s)*-.01);left:calc(var(--s)*-.12);transform:rotate(-40deg)}
+.d1{background:linear-gradient(135deg,var(--bg) 0 77%,var(--dk) 77%);clip-path:polygon(0 0,100% 0,100% 77%,77% 100%,0 100%)}
+.d3{background:linear-gradient(var(--band) 0 18%,var(--bg) 18%)}
+.d5{background:repeating-linear-gradient(var(--bg) 0 calc(var(--s)*.17),var(--ln) calc(var(--s)*.17) calc(var(--s)*.18))}
+.clip{position:absolute;top:calc(var(--s)*-.1);right:calc(var(--s)*.1);width:calc(var(--s)*.12);height:calc(var(--s)*.32)}
+.note.empty{background:#ffffff8c;box-shadow:none;outline:calc(var(--s)*.025) dashed var(--dk);outline-offset:calc(var(--s)*-.03)}
+.note.empty .nm{color:#8a7f6a;font-size:calc(var(--s)*.3)}
+.note.blank .nm{color:#ffffffcc;font-size:calc(var(--s)*.34)}
+.seat.ghost .note{background:transparent;box-shadow:none;outline:calc(var(--s)*.025) dashed #a89a80;outline-offset:calc(var(--s)*-.03)}
+.seat.ghost .nm{font-size:calc(var(--s)*.14);color:#7b6f5a;font-weight:700}
+.seat.sel .note{outline:calc(var(--s)*.05) solid #f59e0b;outline-offset:calc(var(--s)*.02)}
+.warn{position:absolute;right:calc(var(--s)*-.06);bottom:calc(var(--s)*-.06);width:calc(var(--s)*.3);height:calc(var(--s)*.3);border-radius:50%;background:#f59e0b;color:#fff;font-weight:900;font-size:calc(var(--s)*.2);display:grid;place-items:center;box-shadow:0 1px 3px #0004;z-index:2}
+.labels{display:flex;gap:calc(var(--s)*.42)}
+.labels span{width:calc(var(--s)*2.1);text-align:center}
+.labels b{display:inline-block;background:var(--bg);border-radius:calc(var(--s)*.06);padding:0 .7em;font-size:calc(var(--s)*.17);color:#222;box-shadow:0 1px 2px #0002}
+.front{position:relative;width:100%;display:flex;justify-content:center;align-items:flex-end;min-height:calc(var(--s)*1.42)}
+.desk{position:relative;width:calc(var(--s)*2.3);height:calc(var(--s)*.78);filter:drop-shadow(0 3px 2px #0003)}
+.desk svg{position:absolute;inset:0;width:100%;height:100%}
+.desk span{position:absolute;left:0;right:0;top:32%;text-align:center;font-weight:800;font-size:calc(var(--s)*.2);color:#5a3714;letter-spacing:.15em}
+.plant{position:absolute;right:7%;bottom:calc(100% - var(--s)*.05);height:calc(var(--s)*.72);pointer-events:none;filter:drop-shadow(0 3px 2px #0003)}
+.side{position:absolute;bottom:0;background:#fff;border-radius:8px;padding:.15em .6em;font-weight:800;font-size:calc(var(--s)*.18);color:#1e2a50;box-shadow:0 2px 6px #0002}
+.side.l{left:0}.side.r{right:0}
+.student .side{top:0;bottom:auto}
+.seat.reveal{animation:pop .34s cubic-bezier(.2,1.3,.5,1) both;animation-delay:var(--d,0s)}
+@keyframes pop{from{opacity:0;transform:translateY(calc(var(--s)*-.35)) rotateX(80deg) scale(.6)}to{opacity:1;transform:none}}
+
+/* 표, 목록 */
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+th{font-size:14px;color:#555}
+td input{width:100%;min-height:40px}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.step{display:inline-flex;align-items:center;border:1px solid #c5cbd6;border-radius:10px;overflow:hidden}
+.step button{width:44px;height:44px;border:0;background:#f3f5f9;font-size:20px;cursor:pointer}
+.step b{min-width:44px;text-align:center}
+.cols{display:flex;flex-wrap:wrap;gap:10px}
+.cols>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center}
+.cols>div p{margin:0 0 4px;font-weight:700}
+.editstage{height:min(62vh,560px);min-height:300px;display:flex;justify-content:center;align-items:center}
+
+/* 교실 모드 */
+#cl{position:fixed;inset:0;background:#fff;z-index:40;display:none;flex-direction:column}
+#cl.on{display:flex}
+#clStage{flex:1;display:flex;justify-content:center;align-items:center;padding:10px}
+.cltop{position:absolute;top:10px;right:12px;display:flex;gap:8px;align-items:center;z-index:3}
+.ghostbtn{border:0;background:#ffffffb0;color:#999;border-radius:8px;min-height:36px;min-width:36px;padding:0 10px;font-size:14px;cursor:pointer;display:inline-grid;place-items:center}
+.ghostbtn:hover{color:#333;background:#f3f5f9}
+#drawBtn{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:3;font-size:clamp(22px,4vmin,40px);padding:.5em 1.6em;min-height:64px;border-radius:999px;border:0;background:var(--navy);color:#fff;font-weight:800;box-shadow:0 8px 24px #1e3a8a55;cursor:pointer}
+#cd{position:absolute;inset:0;display:none;place-items:center;z-index:4;pointer-events:none}
+#cd.on{display:grid}
+#cd span{font-size:min(38vmin,320px);font-weight:900;color:var(--navy);text-shadow:0 6px 0 #fff,0 10px 30px #0003;animation:cnt .3s ease-out both}
+@keyframes cnt{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+#clMsg{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fff;border-radius:10px;padding:6px 14px;box-shadow:0 2px 10px #0002;display:none;z-index:3}
+
+/* 대화상자, 알림 */
+#modal{position:fixed;inset:0;background:#0006;z-index:60;display:none;place-items:center;padding:16px}
+#modal.on{display:grid}
+#modal .box{background:#fff;border-radius:14px;max-width:min(560px,100%);width:100%;padding:18px;max-height:90vh;overflow:auto}
+#modal .box.wide{max-width:min(1100px,100%)}
+#modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;border-radius:10px;padding:10px 16px;z-index:70;display:none;max-width:90vw}
+#toast.on{display:block}
+#printArea{display:none}
+@media print{
+ @page{size:landscape;margin:8mm}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block}
+ #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media(max-width:700px){
+ header h1{font-size:19px}
+ .stage{height:auto;aspect-ratio:4/3.3;min-height:0}
+ .panel{padding:10px 10px 40px}
+}
+@media(prefers-reduced-motion:reduce){.seat.reveal,#cd span{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="favicon-32.png" alt="">교실 자리 배치</h1>
+  <div class="right">
+    <label class="muted" for="classSel">반</label>
+    <select id="classSel"></select>
+    <button class="btn main" id="goClass" type="button">교실 모드 시작</button>
+  </div>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="seat" aria-selected="true">자리 배치</button>
+  <button role="tab" data-tab="students">학생 명단</button>
+  <button role="tab" data-tab="layout">교실 구조</button>
+  <button role="tab" data-tab="rules">배치 조건</button>
+  <button role="tab" data-tab="history">기록</button>
+  <button role="tab" data-tab="settings">설정·백업</button>
+</nav>
+
+<section class="panel on" id="p-seat">
+  <div class="toolbar">
+    <button class="btn main" id="auto" type="button">자동 배치</button>
+    <button class="btn" id="check" type="button">조건 점검</button>
+    <button class="btn" id="clear" type="button">모두 비우기</button>
+    <button class="btn" id="view" type="button">교사 시점</button>
+    <button class="btn" id="saveHist" type="button">기록에 저장</button>
+    <button class="btn" id="png" type="button">이미지 저장</button>
+    <button class="btn" id="print" type="button">인쇄</button>
+  </div>
+  <div class="selbar" id="selbar">
+    <b id="selInfo"></b>
+    <button class="btn sm" id="swap" type="button">두 자리 바꾸기</button>
+    <button class="btn sm" id="reshuffle" type="button">선택한 학생만 다시 섞기</button>
+    <button class="btn sm" id="fixSel" type="button">이 자리에 고정</button>
+    <button class="btn sm" id="unseat" type="button">자리에서 빼기</button>
+    <button class="btn sm" id="unsel" type="button">선택 해제</button>
+  </div>
+  <p class="muted" id="hint">자리를 눌러 고르세요. 두 자리를 고르면 서로 바꿀 수 있고, 여러 명을 고르면 그 학생들만 다시 섞을 수 있습니다.</p>
+  <div class="stage" id="seatStage"><div class="room" id="seatRoom"></div></div>
+  <div class="tray" id="tray"><b>아직 자리가 없는 학생</b> <span class="muted">이름을 누른 뒤 자리를 누르면 앉힙니다.</span><div class="chips" id="trayChips"></div></div>
+</section>
+
+<section class="panel" id="p-students">
+  <div class="grid2">
+    <div class="card">
+      <h2>명단 붙여넣기</h2>
+      <p class="muted">한 줄에 한 명씩 이름을 붙여넣으세요. 나이스나 엑셀에서 번호와 함께 복사해도 이름만 읽습니다.</p>
+      <textarea id="paste" placeholder="김서연&#10;이지우&#10;박하은"></textarea>
+      <div class="row-f" style="margin-top:8px">
+        <button class="btn main" id="pasteReplace" type="button">이 명단으로 바꾸기</button>
+        <button class="btn" id="pasteAdd" type="button">명단에 추가</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>엑셀 파일 올리기</h2>
+      <p class="muted">.xlsx, .xls, .csv 파일. "이름" 또는 "성명" 제목이 있는 칸을 찾아 이름만 읽습니다. 제목이 없으면 글자가 적힌 칸을 이름으로 읽습니다.</p>
+      <input type="file" id="xls" accept=".xlsx,.xls,.csv">
+      <p class="muted" id="xlsInfo" style="margin-top:8px"></p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row-f" style="justify-content:space-between"><h2 id="stuTitle">학생 명단</h2><button class="btn" id="addStu" type="button">학생 한 명 추가</button></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>이름</th><th style="width:70px"></th></tr></thead><tbody id="stuBody"></tbody></table></div>
+  </div>
+</section>
+
+<section class="panel" id="p-layout">
+  <div class="card">
+    <h2>분단과 줄</h2>
+    <div class="row-f" style="margin-bottom:12px"><b>분단 수</b><span class="step"><button type="button" data-cc="-1" aria-label="분단 줄이기">−</button><b id="colCount"></b><button type="button" data-cc="1" aria-label="분단 늘리기">+</button></span></div>
+    <p class="muted">분단마다 줄 수를 다르게 정할 수 있습니다. 한 줄은 2인 짝 책상 하나입니다.</p>
+    <div class="cols" id="colRows"></div>
+    <div class="row-f" style="margin-top:14px"><b>1분단 위치</b>
+      <label class="row-f"><input type="radio" name="side" value="window"> 창가 쪽</label>
+      <label class="row-f"><input type="radio" name="side" value="hall"> 복도 쪽</label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>책상 켜기·끄기</h2>
+    <p class="muted">자리를 누르면 책상을 치우거나 다시 놓습니다. 짝 책상의 한쪽만 끄면 1인석이 됩니다. <b id="seatCount"></b></p>
+    <div class="editstage" id="editStage"><div class="room" id="editRoom"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="p-rules">
+  <div class="grid2">
+    <div class="card">
+      <h3>떨어뜨려 앉히기</h3>
+      <p class="muted">두 학생이 짝이 되지 않게 합니다.</p>
+      <div class="row-f"><select id="sepA" aria-label="학생 1"></select><select id="sepB" aria-label="학생 2"></select><button class="btn" id="sepAdd" type="button">추가</button></div>
+      <label class="row-f" style="margin-top:8px"><input type="checkbox" id="sepNear"> 앞뒤·옆 자리까지 떨어뜨리기</label>
+      <ul class="list" id="sepList"></ul>
+    </div>
+    <div class="card">
+      <h3>함께 앉히기 (짝)</h3>
+      <p class="muted">두 학생을 같은 책상의 짝으로 앉힙니다.</p>
+      <div class="row-f"><select id="togA" aria-label="학생 1"></select><select id="togB" aria-label="학생 2"></select><button class="btn" id="togAdd" type="button">추가</button></div>
+      <ul class="list" id="togList"></ul>
+    </div>
+    <div class="card">
+      <h3>자리 고정</h3>
+      <p class="muted">"자리 배치" 화면에서 학생을 고른 뒤 "이 자리에 고정"을 눌러도 됩니다.</p>
+      <div class="row-f"><select id="fixS" aria-label="학생"></select><select id="fixSeat" aria-label="자리"></select><button class="btn" id="fixAdd" type="button">추가</button></div>
+      <ul class="list" id="fixList"></ul>
+    </div>
+    <div class="card">
+      <h3>앞쪽 줄에 앉히기</h3>
+      <p class="muted">시력이나 키 때문에 앞쪽에 앉아야 하는 학생.</p>
+      <div class="row-f"><select id="frS" aria-label="학생"></select><select id="frN" aria-label="줄"></select><button class="btn" id="frAdd" type="button">추가</button></div>
+      <ul class="list" id="frList"></ul>
+    </div>
+    <div class="card">
+      <h3>지난번 짝 피하기</h3>
+      <label class="row-f"><input type="checkbox" id="avoidLast"> 가장 최근 기록의 짝과 다시 짝이 되지 않게 하기</label>
+    </div>
+    <div class="card">
+      <h3>조건 점검</h3>
+      <p class="muted">교실에 가기 전에 조건을 모두 지키는 배치가 가능한지 확인하세요.</p>
+      <button class="btn main" id="check2" type="button">조건 점검</button>
+      <p id="checkOut" style="margin-top:8px"></p>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-history">
+  <div class="card">
+    <h2>배치 기록</h2>
+    <p class="muted">교실 모드에서 뽑으면 자동으로 저장됩니다. "복원"을 누르면 그때 자리로 되돌립니다.</p>
+    <ul class="list" id="histList"></ul>
+  </div>
+</section>
+
+<section class="panel" id="p-settings">
+  <div class="grid2">
+    <div class="card">
+      <h2>반 관리</h2>
+      <div class="row-f"><input id="className" aria-label="반 이름"><button class="btn" id="renameClass" type="button">이름 바꾸기</button></div>
+      <div class="row-f" style="margin-top:10px"><button class="btn" id="newClass" type="button">새 반 만들기</button><button class="btn danger" id="delClass" type="button">이 반 삭제</button></div>
+    </div>
+    <div class="card">
+      <h2>백업</h2>
+      <p class="muted">모든 반의 명단, 교실 구조, 조건, 기록을 파일 하나로 저장합니다. 다른 컴퓨터로 옮기거나 브라우저 기록을 지웠을 때 불러오세요.</p>
+      <div class="row-f"><button class="btn main" id="exportBk" type="button">백업 파일 내보내기</button><label class="btn" for="importBk">백업 파일 불러오기</label><input type="file" id="importBk" accept=".json,application/json" hidden></div>
+      <p class="muted" id="bkInfo" style="margin-top:8px"></p>
+    </div>
+    <div class="card">
+      <h2>개인정보</h2>
+      <p class="muted">학생 이름은 이 컴퓨터의 브라우저에만 저장되고 인터넷으로 전송되지 않습니다. 공용 컴퓨터를 쓰셨다면 사용 후 지워 주세요.</p>
+      <button class="btn danger" id="wipe" type="button">이 컴퓨터의 데이터 모두 지우기</button>
+    </div>
+  </div>
+</section>
+
+<div id="cl" aria-label="교실 모드">
+  <div class="cltop">
+    <button class="ghostbtn" id="clView" type="button">교사 시점</button>
+    <button class="ghostbtn" id="clRedo" type="button" title="다시 뽑기" aria-label="다시 뽑기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    <button class="ghostbtn" id="clExit" type="button">나가기</button>
+  </div>
+  <div id="clMsg"></div>
+  <div id="clStage"><div class="room" id="clRoom"></div></div>
+  <button id="drawBtn" type="button">자리 뽑기</button>
+  <div id="cd"><span></span></div>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div id="toast" role="status"></div>
+<div id="printArea"></div>
+
+<script src="html-to-image.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

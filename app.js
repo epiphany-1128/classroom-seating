@@ -186,7 +186,7 @@ function roomHTML(cls, A, view, o = {}) {
     const st = byId[A[id]], cl = ['seat', tone(c)];
     if (sel.has(id)) cl.push('sel');
     let delay = '';
-    if (o.reveal) { cl.push('reveal'); delay = ` style="--d:${(total > 1 ? idx / (total - 1) : 0) * 1.4}s"`; }
+    if (o.reveal) { cl.push('reveal'); delay = ` style="--d:${(total > 1 ? idx / (total - 1) : 0) * 2.3}s"`; }
     idx++;
     const attrs = (o.mode === 'class' || o.mode === 'blank') ? '' : ` data-seat="${id}" role="button" tabindex="0" aria-label="${seatLabel(id)}${st ? ' ' + esc(st.name) : ' 빈자리'}"`;
     let inner;

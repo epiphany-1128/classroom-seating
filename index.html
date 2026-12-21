@@ -208,7 +208,7 @@ td input{width:100%;min-height:40px}
       <p class="muted">한 줄에 한 명씩 이름을 붙여넣으세요. 나이스나 엑셀에서 번호와 함께 복사해도 이름만 읽습니다.</p>
       <textarea id="paste" placeholder="김서연&#10;이지우&#10;박하은"></textarea>
       <div class="row-f" style="margin-top:8px">
-        <button class="btn main" id="pasteReplace" type="button">이 명단으로 바꾸기</button>
+        <button class="btn main" id="pasteReplace" type="button">명단 저장하기</button>
         <button class="btn" id="pasteAdd" type="button">명단에 추가</button>
       </div>
     </div>
@@ -220,7 +220,8 @@ td input{width:100%;min-height:40px}
     </div>
   </div>
   <div class="card">
-    <div class="row-f" style="justify-content:space-between"><h2 id="stuTitle">학생 명단</h2><button class="btn" id="addStu" type="button">학생 한 명 추가</button></div>
+    <div class="row-f" style="justify-content:space-between"><h2 id="stuTitle">학생 명단</h2><span class="row-f"><button class="btn" id="addStu" type="button">학생 한 명 추가</button><button class="btn main" id="saveRoster" type="button">명단 저장하기</button></span></div>
+    <p class="muted" id="savedAt" style="margin:0 0 8px"></p>
     <div style="overflow-x:auto"><table><thead><tr><th>이름</th><th style="width:70px"></th></tr></thead><tbody id="stuBody"></tbody></table></div>
   </div>
 </section>

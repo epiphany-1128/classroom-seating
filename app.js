@@ -375,6 +375,7 @@ function setStudents(rows, mode) {
   const list = rows.map((r, i) => ({ id: uid(), name: String(r.name).trim(), deco: (start + i) % 6 }));
   if (mode === 'add') cls.students.push(...list);
   else { cls.students = list; cls.assign = {}; cls.rules = { ...cls.rules, separate: [], together: [], fixed: [], front: [] }; }
+  cls.savedAt = stamp();
   sel.clear(); save(); renderAll(); toast(`${list.length}명을 ${mode === 'add' ? '추가' : '불러왔'}습니다.`);
 }
 async function askMode(n) {
@@ -382,7 +383,24 @@ async function askMode(n) {
   return modal(`<h2>${n}명을 읽었습니다</h2><p>지금 명단을 바꿀까요, 아니면 뒤에 추가할까요? 바꾸면 현재 자리와 학생별 조건이 지워집니다. (기록은 남습니다)</p>`,
     [{ label: '취소', value: null }, { label: '뒤에 추가', value: 'add' }, { label: '명단 바꾸기', value: 'replace', cls: 'main' }]);
 }
-$('#pasteReplace').addEventListener('click', async () => { const rows = parseLines($('#paste').value); if (!rows.length) { toast('붙여넣은 이름이 없습니다.'); return; } if (C().students.length && !await confirmBox(`지금 명단을 ${rows.length}명의 새 명단으로 바꿀까요? 현재 자리와 학생별 조건이 지워집니다.`, '바꾸기')) return; setStudents(rows, 'replace'); $('#paste').value = ''; });
+function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function markSaved() { C().savedAt = stamp(); save(); renderSavedAt(); }
+function renderSavedAt() { const c = C(); $('#savedAt').textContent = c.savedAt ? `✔ 이 브라우저에 저장됨 · 마지막 저장 ${c.savedAt}` : ''; }
+function commitTable() {
+  const cls = C();
+  $$('#stuBody tr[data-id]').forEach(tr => { const s = cls.students.find(x => x.id === tr.dataset.id), v = tr.querySelector('input[data-f=name]').value.trim(); if (s && v) s.name = v; });
+}
+async function saveRoster() {
+  const rows = parseLines($('#paste').value);
+  if (rows.length) {
+    if (C().students.length && !await confirmBox(`붙여넣은 ${rows.length}명으로 명단을 저장할까요? 지금 명단 대신 새 명단이 저장되고, 현재 자리와 학생별 조건이 지워집니다.`, '저장하기')) return;
+    setStudents(rows, 'replace'); $('#paste').value = ''; toast(`${rows.length}명 명단을 저장했습니다.`); return;
+  }
+  if (!C().students.length) { toast('저장할 이름이 없습니다. 이름을 붙여넣거나 엑셀 파일을 올려 주세요.'); return; }
+  commitTable(); markSaved(); renderAll(); toast(`${C().students.length}명 명단을 저장했습니다.`);
+}
+$('#pasteReplace').addEventListener('click', saveRoster);
+$('#saveRoster').addEventListener('click', saveRoster);
 $('#pasteAdd').addEventListener('click', () => { const rows = parseLines($('#paste').value); if (!rows.length) { toast('붙여넣은 이름이 없습니다.'); return; } setStudents(rows, 'add'); $('#paste').value = ''; });
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 $('#xls').addEventListener('change', async e => {
@@ -420,12 +438,13 @@ function sheetRows(data) {
 function renderStudents() {
   const cls = C();
   $('#stuTitle').textContent = `학생 명단 (${cls.students.length}명)`;
+  renderSavedAt();
   $('#stuBody').innerHTML = cls.students.map(s => `<tr data-id="${s.id}"><td><input data-f="name" value="${esc(s.name)}" aria-label="이름"></td><td><button class="btn sm danger" type="button" data-del="${s.id}">삭제</button></td></tr>`).join('') || `<tr><td colspan="2" class="muted">아직 학생이 없습니다. 위에서 명단을 붙여넣거나 엑셀 파일을 올려 주세요.</td></tr>`;
 }
 $('#stuBody').addEventListener('change', e => {
   const tr = e.target.closest('tr[data-id]'); if (!tr) return;
   const s = C().students.find(x => x.id === tr.dataset.id), f = e.target.dataset.f;
-  s[f] = e.target.value.trim(); save();
+  s[f] = e.target.value.trim(); markSaved();
 });
 $('#stuBody').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;

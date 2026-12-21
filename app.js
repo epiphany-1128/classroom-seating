@@ -154,13 +154,13 @@ function generate(cls, { only = null, skipHistId = null, ms = 900 } = {}) {
 function diagnose(cls) {
   const n = cls.students.length, seats = seatList(cls), out = [];
   if (!n) return ['학생 명단이 비어 있습니다.'];
-  if (n > seats.length) out.push(`학생 ${n}명인데 자리는 ${seats.length}석입니다. "책상 배치"에서 자리를 ${n - seats.length}석 더 만들어 주세요.`);
+  if (n > seats.length) out.push(`학생 ${n}명인데 자리는 ${seats.length}석입니다. "분단 구성"에서 자리를 ${n - seats.length}석 더 만들어 주세요.`);
   const cx = ctx(cls), maxN = Math.max(0, ...Object.values(cx.front));
   for (let k = 1; k <= maxN; k++) {
     const need = Object.values(cx.front).filter(v => v <= k).length, have = seats.filter(x => parse(x).r <= k).length;
     if (need > have) out.push(`앞쪽 ${k}줄 안에 앉아야 하는 학생이 ${need}명인데 자리는 ${have}석뿐입니다.`);
   }
-  cls.rules.fixed.forEach(f => { if (!seats.includes(f.seat)) out.push(`고정 자리 ${seatLabel(f.seat)}가 지금 책상 배치에 없습니다.`); });
+  cls.rules.fixed.forEach(f => { if (!seats.includes(f.seat)) out.push(`고정 자리 ${seatLabel(f.seat)}가 지금 분단 구성에 없습니다.`); });
   if (!out.length) out.push('떨어뜨리기, 짝, 지난번 짝 조건이 서로 맞지 않을 수 있습니다. 조건을 조금 줄이거나 직접 배치해 주세요.');
   return out;
 }
@@ -321,7 +321,7 @@ $('#reshuffle').addEventListener('click', () => {
 $('#fixSel').addEventListener('click', () => {
   const cls = C();
   for (const k of sel) { const s = cls.assign[k]; if (!s) continue; cls.rules.fixed = cls.rules.fixed.filter(f => f.sid !== s && f.seat !== k); cls.rules.fixed.push({ sid: s, seat: k }); }
-  sel.clear(); save(); renderSeat(); toast('자리를 고정했습니다. "배치 조건"에서 풀 수 있습니다.');
+  sel.clear(); save(); renderSeat(); toast('자리를 고정했습니다. "자리 규칙"에서 풀 수 있습니다.');
 });
 $('#unseat').addEventListener('click', () => { const cls = C(); for (const k of sel) delete cls.assign[k]; sel.clear(); save(); renderSeat(); });
 $('#unsel').addEventListener('click', () => { sel.clear(); trayPick = null; renderSeat(); });
@@ -477,7 +477,7 @@ $('#stuBody').addEventListener('click', async e => {
 });
 $('#addStu').addEventListener('click', () => { const cls = C(), n = cls.students.length + 1; cls.students.push({ id: uid(), name: `새 학생 ${n}`, deco: cls.students.length % 6 }); save(); renderStudents(); const ins = $$('#stuBody input[data-f=name]'); ins[ins.length - 1].select(); });
 
-// ---------- 책상 배치 ----------
+// ---------- 분단 구성 ----------
 function renderLayout() {
   const cls = C(), L = cls.layout;
   $('#colCount').textContent = L.cols.length;
@@ -499,7 +499,7 @@ $('#p-layout').addEventListener('click', e => {
 $$('input[name=side]').forEach(r => r.addEventListener('change', () => { C().layout.firstSide = r.value; save(); renderLayout(); }));
 bindSeatRoom($('#editRoom'), id => { const L = C().layout; L.disabled = L.disabled.includes(id) ? L.disabled.filter(x => x !== id) : [...L.disabled, id]; C().assign = cleanAssign(C(), C().assign); save(); renderLayout(); });
 
-// ---------- 배치 조건 ----------
+// ---------- 자리 규칙 ----------
 function renderRules() {
   const cls = C(), R = cls.rules, st = cls.students, nm = id => esc((st.find(s => s.id === id) || {}).name || '(지운 학생)');
   const opts = st.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');

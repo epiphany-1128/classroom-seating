@@ -16,21 +16,23 @@ const fmtDate = iso => { const d = new Date(iso); return `${d.getFullYear()}.${d
 function newClass(name) {
   return { id: uid(), name, students: [],
     layout: { cols: [4, 4, 4, 4], disabled: [], firstSide: 'window' },
-    rules: { separate: [], sepNear: false, together: [], fixed: [], front: [], avoidLast: true },
+    rules: { separate: [], sepNear: false, together: [], fixed: [], front: [], avoidLast: true, manualAll: false },
     assign: {}, history: [] };
 }
-function sampleClass() {
-  const c = newClass('예시 반');
-  const names = '김서연 이지우 박하은 최민서 정수아 강지민 조예은 윤서윤 장하린 임채원 한유나 오다은 서지아 신예린 권소율 황나연 안시은 송가은 전하윤 홍수빈 고은채 문서현 양지원 손아린 배유진 백다인 허윤아 남궁민지'.split(' ');
-  c.students = names.map((n, i) => ({ id: uid(), name: n, deco: i % 6 }));
-  c.layout.disabled = ['c1-r4-L', 'c1-r4-R', 'c4-r4-L', 'c4-r4-R'];
-  return c;
-}
+const SAMPLE_NAMES = '김서연 이지우 박하은 최민서 정수아 강지민 조예은 윤서윤 장하린 임채원 한유나 오다은 서지아 신예린 권소율 황나연 안시은 송가은 전하윤 홍수빈 고은채 문서현 양지원 손아린 배유진 백다인 허윤아 남궁민지';
+function emptyState() { const c = newClass('우리 반'); return { version: 1, current: c.id, classes: [c], view: 'teacher', cview: 'student', lastBackup: null }; }
 let S;
 function load() {
-  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.classes && v.classes.length) return v; } catch (e) {}
-  const c = sampleClass();
-  return { version: 1, current: c.id, classes: [c], view: 'teacher', cview: 'student', lastBackup: null, fresh: true };
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY));
+    if (v && v.classes && v.classes.length) {
+      // 예전 미리보기의 예시 반은 지움
+      v.classes = v.classes.filter(c => !(c.name === '예시 반' && c.students.map(s => s.name).join(' ') === SAMPLE_NAMES));
+      delete v.fresh;
+      if (v.classes.length) { if (!v.classes.find(c => c.id === v.current)) v.current = v.classes[0].id; return v; }
+    }
+  } catch (e) {}
+  return emptyState();
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('브라우저에 저장하지 못했습니다. 백업 파일을 내보내 주세요.'); } }
 S = load();
@@ -240,7 +242,7 @@ function download(name, blob) {
 }
 
 // ---------- 탭 ----------
-let tab = 'seat';
+let tab = 'students';
 $$('nav button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; $$('nav button').forEach(x => x.setAttribute('aria-selected', x === b)); $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab)); renderAll(); }));
 
 function renderClassSel() {
@@ -260,6 +262,9 @@ function renderSeat() {
   draw($('#seatRoom'), cls, cls.assign, S.view, { sel, warn: warnings(cls, cls.assign) });
   $('#view').textContent = (S.view === 'teacher' ? '교사 시점' : '학생 시점') + ' ⇄ 전환';
   const placed = new Set(Object.values(cls.assign)), unplaced = cls.students.filter(s => !placed.has(s.id));
+  $('#hint').textContent = !cls.students.length ? '먼저 "학생 명단"에서 명단을 넣어 주세요.'
+    : cls.rules.manualAll ? '교사 직접 지정 모드입니다. 아래 목록에서 이름을 누른 뒤 자리를 누르세요. 정해 둔 자리가 교실에서 그대로 공개됩니다.'
+    : '자리를 눌러 고르세요. 두 자리를 고르면 서로 바꿀 수 있고, 여러 명을 고르면 그 학생들만 다시 섞을 수 있습니다.';
   $('#tray').classList.toggle('on', unplaced.length > 0);
   $('#trayChips').innerHTML = unplaced.map(s => `<button class="chip" type="button" data-sid="${s.id}" aria-pressed="${trayPick === s.id}">${esc(s.name)}</button>`).join('');
   const occSel = [...sel].filter(k => cls.assign[k]);
@@ -292,7 +297,16 @@ $('#auto').addEventListener('click', async () => {
   cls.assign = A; sel.clear(); trayPick = null; save(); renderSeat(); toast('자리를 배치했습니다.');
 });
 async function runCheck(out) {
-  const cls = C(); const A = generate(cls, { ms: 1200 });
+  const cls = C();
+  if (cls.rules.manualAll) {
+    const n = cls.students.length, m = Object.keys(cleanAssign(cls, cls.assign)).length, w = Object.keys(warnings(cls, cleanAssign(cls, cls.assign))).length;
+    const good = n > 0 && m === n;
+    const msg2 = `교사 직접 지정 모드입니다. ${n}명 중 ${m}명의 자리를 정했습니다.` + (good ? ' 교실에서 이 자리가 그대로 공개됩니다.' : ' 남은 학생의 자리를 정해 주세요.') + (w ? ` 조건과 다른 자리 ${w}곳(주황색 !)이 있지만 선생님이 정한 대로 공개됩니다.` : '');
+    if (out) { out.textContent = (good ? '✓ ' : '⚠ ') + msg2; out.style.color = good ? '#166534' : '#b42318'; }
+    else await modal(`<h2>${good ? '점검 완료' : '자리를 마저 정해 주세요'}</h2><p>${esc(msg2)}</p>`, [{ label: '확인', value: 1, cls: 'main' }]);
+    return;
+  }
+  const A = generate(cls, { ms: 1200 });
   const msg = A ? `조건을 모두 지키는 배치가 가능합니다. (학생 ${cls.students.length}명, 자리 ${seatList(cls).length}석) 교실에서 안심하고 뽑으세요.` : diagnose(cls).join(' ');
   if (out) { out.textContent = (A ? '✓ ' : '⚠ ') + msg; out.style.color = A ? '#166534' : '#b42318'; }
   else await modal(`<h2>${A ? '점검 완료' : '조건을 확인해 주세요'}</h2><p>${esc(msg)}</p>`, [{ label: '확인', value: 1, cls: 'main' }]);
@@ -461,7 +475,9 @@ function renderRules() {
   $('#togList').innerHTML = R.together.map((p, i) => li(`${nm(p[0])} ♥ ${nm(p[1])}`, 'together', i)).join('');
   $('#fixList').innerHTML = R.fixed.map((f, i) => li(`${nm(f.sid)} → ${seatLabel(f.seat)}`, 'fixed', i)).join('');
   $('#frList').innerHTML = R.front.map((f, i) => li(`${nm(f.sid)} → 앞쪽 ${f.n}줄 안`, 'front', i)).join('');
-  $('#sepNear').checked = R.sepNear; $('#avoidLast').checked = R.avoidLast;
+  $('#sepNear').checked = R.sepNear; $('#avoidLast').checked = R.avoidLast; $('#manualAll').checked = !!R.manualAll;
+  const placed = Object.keys(cleanAssign(cls, cls.assign)).length;
+  $('#manualInfo').textContent = R.manualAll ? `지금 ${cls.students.length}명 중 ${placed}명의 자리를 정했습니다.` : '';
 }
 const rulePair = (key, a, b) => {
   const R = C().rules, A = $(a).value, B = $(b).value;
@@ -479,6 +495,13 @@ $('#frAdd').addEventListener('click', () => { const R = C().rules, s = $('#frS')
 $('#p-rules').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; C().rules[b.dataset.rm].splice(+b.dataset.i, 1); save(); renderRules(); });
 $('#sepNear').addEventListener('change', e => { C().rules.sepNear = e.target.checked; save(); });
 $('#avoidLast').addEventListener('change', e => { C().rules.avoidLast = e.target.checked; save(); });
+$('#manualAll').addEventListener('change', e => { C().rules.manualAll = e.target.checked; save(); renderRules(); toast(e.target.checked ? '교사 직접 지정을 켰습니다. 교실에서는 정해 둔 자리가 그대로 공개됩니다.' : '교사 직접 지정을 껐습니다. 교실에서 무작위로 뽑습니다.'); });
+$('#goManual').addEventListener('click', async () => {
+  const cls = C();
+  if (!cls.rules.manualAll) { cls.rules.manualAll = true; }
+  if (Object.keys(cls.assign).length && await confirmBox('지금 자리를 모두 비우고 처음부터 직접 지정할까요? "그대로 두기"를 누르면 지금 자리에서 고쳐 나갑니다.', '모두 비우고 시작')) cls.assign = {};
+  save(); $('nav button[data-tab=seat]').click(); toast('아래 목록에서 이름을 누른 뒤 자리를 누르세요.');
+});
 
 // ---------- 기록 ----------
 function renderHistory() {
@@ -529,7 +552,7 @@ $('#wipe').addEventListener('click', async () => {
   if (!await confirmBox('이 컴퓨터에 저장된 모든 반, 명단, 기록을 지울까요?', '다음', true)) return;
   if (!await confirmBox('정말 지울까요? 백업 파일이 없으면 되돌릴 수 없습니다.', '모두 지우기', true)) return;
   try { localStorage.removeItem(KEY); } catch (e) {}
-  const c = newClass('우리 반'); S = { version: 1, current: c.id, classes: [c], view: 'teacher', cview: 'student', lastBackup: null }; save(); renderAll(); toast('모두 지웠습니다.');
+  S = emptyState(); save(); renderAll(); toast('모두 지웠습니다.');
 });
 
 // ---------- 교실 모드 ----------
@@ -550,7 +573,9 @@ $('#goClass').addEventListener('click', async () => {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function doDraw() {
   if (busy) return; busy = true;
-  const cls = C(), A = generate(cls, { skipHistId: clHistId });
+  const cls = C(), manual = cls.rules.manualAll;
+  const A = manual ? cleanAssign(cls, cls.assign) : generate(cls, { skipHistId: clHistId });
+  if (manual && Object.keys(A).length < cls.students.length) { $('#clMsg').textContent = '아직 자리가 정해지지 않은 학생이 있습니다'; $('#clMsg').style.display = 'block'; busy = false; return; }
   if (!A) { $('#clMsg').textContent = '잠시 후 다시 눌러 주세요'; $('#clMsg').style.display = 'block'; busy = false; return; }
   $('#clMsg').style.display = 'none'; $('#drawBtn').style.display = 'none';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -594,6 +619,6 @@ const refit = () => {
 const ro = new ResizeObserver(refit);
 ro.observe(document.body); ro.observe($('#clStage'));
 document.addEventListener('fullscreenchange', () => setTimeout(refit, 60));
-if (S.fresh) { C().assign = generate(C()) || {}; delete S.fresh; save(); }
+save();
 renderAll();
 })();

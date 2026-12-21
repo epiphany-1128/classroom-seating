@@ -170,15 +170,15 @@ td input{width:100%;min-height:40px}
   </div>
 </header>
 <nav role="tablist">
-  <button role="tab" data-tab="seat" aria-selected="true">자리 배치</button>
-  <button role="tab" data-tab="students">학생 명단</button>
+  <button role="tab" data-tab="students" aria-selected="true">학생 명단</button>
+  <button role="tab" data-tab="seat" aria-selected="false">자리 배치</button>
   <button role="tab" data-tab="layout">교실 구조</button>
   <button role="tab" data-tab="rules">배치 조건</button>
   <button role="tab" data-tab="history">기록</button>
   <button role="tab" data-tab="settings">설정·백업</button>
 </nav>
 
-<section class="panel on" id="p-seat">
+<section class="panel" id="p-seat">
   <div class="toolbar">
     <button class="btn main" id="auto" type="button">자동 배치</button>
     <button class="btn" id="check" type="button">조건 점검</button>
@@ -201,7 +201,7 @@ td input{width:100%;min-height:40px}
   <div class="tray" id="tray"><b>아직 자리가 없는 학생</b> <span class="muted">이름을 누른 뒤 자리를 누르면 앉힙니다.</span><div class="chips" id="trayChips"></div></div>
 </section>
 
-<section class="panel" id="p-students">
+<section class="panel on" id="p-students">
   <div class="grid2">
     <div class="card">
       <h2>명단 붙여넣기</h2>
@@ -244,6 +244,12 @@ td input{width:100%;min-height:40px}
 </section>
 
 <section class="panel" id="p-rules">
+  <div class="card" style="border-color:#c7d2fe;background:#f5f7ff">
+    <h3>교사가 전체 직접 지정</h3>
+    <p class="muted">무작위로 뽑지 않고 선생님이 모든 학생의 자리를 정합니다. 교실 모드에서 "자리 뽑기"를 누르면 3·2·1 뒤에 정해 둔 자리가 그대로 공개됩니다.</p>
+    <div class="row-f"><label class="row-f"><input type="checkbox" id="manualAll"> 교사 직접 지정 사용</label><button class="btn main" id="goManual" type="button">자리 직접 지정하러 가기</button></div>
+    <p class="muted" id="manualInfo" style="margin-top:8px"></p>
+  </div>
   <div class="grid2">
     <div class="card">
       <h3>떨어뜨려 앉히기</h3>

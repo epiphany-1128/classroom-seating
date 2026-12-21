@@ -396,7 +396,6 @@ async function saveRoster() {
   commitTable(); markSaved(); renderAll(); toast(`${C().students.length}명 명단을 저장했습니다.`);
 }
 $('#pasteReplace').addEventListener('click', saveRoster);
-$('#saveRoster').addEventListener('click', saveRoster);
 $('#pasteAdd').addEventListener('click', () => { const rows = parseLines($('#paste').value); if (!rows.length) { toast('붙여넣은 이름이 없습니다.'); return; } setStudents(rows, 'add'); $('#paste').value = ''; });
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 $('#xls').addEventListener('change', async e => {
@@ -433,11 +432,39 @@ function sheetRows(data) {
 }
 function renderStudents() {
   const cls = C();
+  for (const id of [...stuChk]) if (!cls.students.some(s => s.id === id)) stuChk.delete(id);
   $('#stuTitle').textContent = `학생 명단 (${cls.students.length}명)`;
   renderSavedAt();
-  $('#stuBody').innerHTML = cls.students.map(s => `<tr data-id="${s.id}"><td><input data-f="name" value="${esc(s.name)}" aria-label="이름"></td><td><button class="btn sm danger" type="button" data-del="${s.id}">삭제</button></td></tr>`).join('') || `<tr><td colspan="2" class="muted">아직 학생이 없습니다. 위에서 명단을 붙여넣거나 엑셀 파일을 올려 주세요.</td></tr>`;
+  updDelSel();
+  $('#stuBody').innerHTML = cls.students.map(s => `<tr data-id="${s.id}"><td><input type="checkbox" class="chk" data-chk="${s.id}"${stuChk.has(s.id) ? ' checked' : ''} aria-label="${esc(s.name)} 선택"></td><td><input data-f="name" value="${esc(s.name)}" aria-label="이름"></td><td><button class="btn sm danger" type="button" data-del="${s.id}">삭제</button></td></tr>`).join('') || `<tr><td colspan="3" class="muted">아직 학생이 없습니다. 위에서 명단을 붙여넣거나 엑셀 파일을 올려 주세요.</td></tr>`;
 }
+const stuChk = new Set();
+function updDelSel() {
+  const n = stuChk.size, all = C().students.length;
+  $('#delSel').disabled = !n; $('#delSel').textContent = n ? `선택한 학생 삭제 (${n}명)` : '선택한 학생 삭제';
+  $('#chkAll').checked = all > 0 && n === all; $('#chkAll').indeterminate = n > 0 && n < all;
+}
+function removeStudents(ids) {
+  const cls = C(), del = new Set(ids);
+  cls.students = cls.students.filter(x => !del.has(x.id));
+  const r = cls.rules; r.separate = r.separate.filter(p => !p.some(id => del.has(id))); r.together = r.together.filter(p => !p.some(id => del.has(id))); r.fixed = r.fixed.filter(f => !del.has(f.sid)); r.front = r.front.filter(f => !del.has(f.sid));
+  cls.assign = cleanAssign(cls, cls.assign);
+  ids.forEach(id => stuChk.delete(id));
+  cls.savedAt = stamp(); save(); renderAll();
+}
+$('#chkAll').addEventListener('change', e => {
+  stuChk.clear(); if (e.target.checked) C().students.forEach(s => stuChk.add(s.id));
+  $$('#stuBody [data-chk]').forEach(c => c.checked = e.target.checked); updDelSel();
+});
+$('#delSel').addEventListener('click', async () => {
+  const cls = C(), ids = cls.students.filter(s => stuChk.has(s.id)).map(s => s.id); if (!ids.length) return;
+  const names = cls.students.filter(s => stuChk.has(s.id)).map(s => esc(s.name));
+  const msg = ids.length === cls.students.length ? `학생 ${ids.length}명 전체를 명단에서 지울까요?` : `${names.slice(0, 5).join(', ')}${names.length > 5 ? ` 외 ${names.length - 5}명` : ''}, 모두 ${ids.length}명을 명단에서 지울까요?`;
+  if (!await confirmBox(msg + ' 이 학생들의 자리와 조건도 함께 지워집니다.', '지우기', true)) return;
+  removeStudents(ids); toast(`${ids.length}명을 명단에서 지웠습니다.`);
+});
 $('#stuBody').addEventListener('change', e => {
+  if (e.target.dataset.chk) { if (e.target.checked) stuChk.add(e.target.dataset.chk); else stuChk.delete(e.target.dataset.chk); updDelSel(); return; }
   const tr = e.target.closest('tr[data-id]'); if (!tr) return;
   const s = C().students.find(x => x.id === tr.dataset.id), f = e.target.dataset.f;
   s[f] = e.target.value.trim(); markSaved();
@@ -446,9 +473,7 @@ $('#stuBody').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   const cls = C(), s = cls.students.find(x => x.id === b.dataset.del);
   if (!await confirmBox(`${esc(s.name)} 학생을 명단에서 지울까요?`, '지우기', true)) return;
-  cls.students = cls.students.filter(x => x.id !== s.id);
-  const r = cls.rules; r.separate = r.separate.filter(p => !p.includes(s.id)); r.together = r.together.filter(p => !p.includes(s.id)); r.fixed = r.fixed.filter(f => f.sid !== s.id); r.front = r.front.filter(f => f.sid !== s.id);
-  save(); renderAll();
+  removeStudents([s.id]);
 });
 $('#addStu').addEventListener('click', () => { const cls = C(), n = cls.students.length + 1; cls.students.push({ id: uid(), name: `새 학생 ${n}`, deco: cls.students.length % 6 }); save(); renderStudents(); const ins = $$('#stuBody input[data-f=name]'); ins[ins.length - 1].select(); });
 

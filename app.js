@@ -186,7 +186,7 @@ function roomHTML(cls, A, view, o = {}) {
     const st = byId[A[id]], cl = ['seat', tone(c)];
     if (sel.has(id)) cl.push('sel');
     let delay = '';
-    if (o.reveal) { cl.push('reveal'); delay = ` style="--d:${(total > 1 ? idx / (total - 1) : 0) * .7}s"`; }
+    if (o.reveal) { cl.push('reveal'); delay = ` style="--d:${(total > 1 ? idx / (total - 1) : 0) * 1.4}s"`; }
     idx++;
     const attrs = (o.mode === 'class' || o.mode === 'blank') ? '' : ` data-seat="${id}" role="button" tabindex="0" aria-label="${seatLabel(id)}${st ? ' ' + esc(st.name) : ' 빈자리'}"`;
     let inner;
@@ -591,7 +591,7 @@ async function doDraw() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cd = $('#cd'), sp = cd.querySelector('span');
   cd.classList.add('on');
-  for (const n of [3, 2, 1]) { sp.textContent = n; sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = ''; await wait(reduce ? 150 : 280); }
+  for (const n of [3, 2, 1]) { sp.textContent = n; sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = ''; await wait(reduce ? 150 : 560); }
   cd.classList.remove('on');
   clDrawn = A; renderCl(!reduce);
   cls.assign = { ...A };

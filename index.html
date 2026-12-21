@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>교실 자리 배치</title>
-<meta name="claude:search" content="담임교사를 위한 교실 자리 배치 웹앱입니다. 학생 명단을 붙여넣거나 엑셀로 올리고, 분단과 줄을 교실에 맞게 설정하고, 분리·짝·자리 고정·앞줄 조건을 넣어 자동으로 자리를 배치하거나 직접 옮깁니다. 자리 뽑기 화면에서는 3, 2, 1 카운트다운 뒤 이름이 적힌 연보라·민트 포스트잇이 오트밀색 교실 바닥 위로 촤라락 펼쳐집니다. 기록 저장과 복원, 이미지 저장, 인쇄, 백업을 지원합니다.">
+<title>두근두근 자리뽑기</title>
+<meta name="claude:search" content="담임교사를 위한 자리 뽑기 웹앱 "두근두근 자리뽑기"입니다. 학생 명단을 붙여넣거나 엑셀로 올리고, 분단과 줄을 교실에 맞게 설정하고, 분리·짝·자리 고정·앞줄 조건을 넣어 자동으로 자리를 배치하거나 직접 옮깁니다. 자리 뽑기 화면에서는 3, 2, 1 카운트다운 뒤 이름이 적힌 연보라·민트 포스트잇이 오트밀색 교실 바닥 위로 촤라락 펼쳐집니다. 기록 저장과 복원, 이미지 저장, 인쇄, 백업을 지원합니다.">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="artifact-thumbnail" href="og-image.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="교실 자리 배치">
+<meta property="og:title" content="두근두근 자리뽑기">
 <meta property="og:description" content="버튼 하나로 공정하고 즐거운 자리 바꾸기">
 <meta property="og:url" content="https://epiphany-1128.github.io/classroom-seating/">
 <meta property="og:image" content="https://epiphany-1128.github.io/classroom-seating/og-image.png">
@@ -162,10 +162,8 @@ td input{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <h1><img src="favicon-32.png" alt="">교실 자리 배치</h1>
+  <h1><img src="favicon-32.png" alt="">두근두근 자리뽑기</h1>
   <div class="right">
-    <label class="muted" for="classSel">반</label>
-    <select id="classSel"></select>
     <button class="btn main" id="goClass" type="button">자리 뽑기 시작</button>
   </div>
 </header>
@@ -301,13 +299,8 @@ td input{width:100%;min-height:40px}
 <section class="panel" id="p-settings">
   <div class="grid2">
     <div class="card">
-      <h2>반 관리</h2>
-      <div class="row-f"><input id="className" aria-label="반 이름"><button class="btn" id="renameClass" type="button">이름 바꾸기</button></div>
-      <div class="row-f" style="margin-top:10px"><button class="btn" id="newClass" type="button">새 반 만들기</button><button class="btn danger" id="delClass" type="button">이 반 삭제</button></div>
-    </div>
-    <div class="card">
       <h2>백업</h2>
-      <p class="muted">모든 반의 명단, 책상 배치, 조건, 기록을 파일 하나로 저장합니다. 다른 컴퓨터로 옮기거나 브라우저 기록을 지웠을 때 불러오세요.</p>
+      <p class="muted">명단, 책상 배치, 조건, 기록을 파일 하나로 저장합니다. 다른 컴퓨터로 옮기거나 브라우저 기록을 지웠을 때 불러오세요.</p>
       <div class="row-f"><button class="btn main" id="exportBk" type="button">백업 파일 내보내기</button><label class="btn" for="importBk">백업 파일 불러오기</label><input type="file" id="importBk" accept=".json,application/json" hidden></div>
       <p class="muted" id="bkInfo" style="margin-top:8px"></p>
     </div>

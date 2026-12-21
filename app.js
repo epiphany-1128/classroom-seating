@@ -1,4 +1,4 @@
-/* 교실 자리 배치 */
+/* 두근두근 자리뽑기 */
 (() => {
 'use strict';
 const KEY = 'classroom-seating-v1';
@@ -245,10 +245,6 @@ function download(name, blob) {
 let tab = 'students';
 $$('nav button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; $$('nav button').forEach(x => x.setAttribute('aria-selected', x === b)); $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab)); renderAll(); }));
 
-function renderClassSel() {
-  $('#classSel').innerHTML = S.classes.map(c => `<option value="${c.id}"${c.id === S.current ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-}
-$('#classSel').addEventListener('change', e => { S.current = e.target.value; sel.clear(); trayPick = null; save(); renderAll(); });
 
 // ---------- 자리 배치 탭 ----------
 const sel = new Set(); let trayPick = null;
@@ -347,13 +343,13 @@ $('#png').addEventListener('click', async () => {
   try {
     await new Promise(r => setTimeout(r, 60));
     const blob = await htmlToImage.toBlob(room, { pixelRatio: 2, backgroundColor: '#ffffff' });
-    download(`${C().name}_자리배치_${today()}.png`, blob); toast('이미지를 저장했습니다.');
+    download(`자리뽑기_${today()}.png`, blob); toast('이미지를 저장했습니다.');
   } catch (e) { toast('이미지를 만들지 못했습니다.'); }
   wrap.remove();
 });
 $('#print').addEventListener('click', () => {
   const pa = $('#printArea'), cls = C();
-  pa.innerHTML = `<h2 style="text-align:center;margin:0 0 6px">${esc(cls.name)} 자리 배치 (${today()})</h2><div id="prStage" style="width:1050px;height:640px;display:flex;justify-content:center;align-items:center;margin:0 auto"><div class="room" id="prRoom"></div></div>`;
+  pa.innerHTML = `<h2 style="text-align:center;margin:0 0 6px">자리 배치표 (${today()})</h2><div id="prStage" style="width:1050px;height:640px;display:flex;justify-content:center;align-items:center;margin:0 auto"><div class="room" id="prRoom"></div></div>`;
   pa.style.display = 'block';
   const room = $('#prRoom'), r = roomHTML(cls, cls.assign, S.view, { mode: 'class' });
   room.className = r.cls; room.innerHTML = r.html; fit($('#prStage'), room, cls, 1030, 620); fitNames(room);
@@ -550,14 +546,9 @@ $('#histList').addEventListener('click', async e => {
 
 // ---------- 설정·백업 ----------
 function renderSettings() {
-  $('#className').value = C().name;
-  $('#delClass').disabled = S.classes.length < 2;
   $('#bkInfo').textContent = S.lastBackup ? `마지막 백업: ${fmtDate(S.lastBackup)}` : '아직 백업한 적이 없습니다.';
 }
-$('#renameClass').addEventListener('click', () => { const v = $('#className').value.trim(); if (!v) return; C().name = v; save(); renderClassSel(); toast('반 이름을 바꿨습니다.'); });
-$('#newClass').addEventListener('click', () => { const c = newClass(`새 반 ${S.classes.length + 1}`); S.classes.push(c); S.current = c.id; save(); renderAll(); $('nav button[data-tab=students]').click(); toast('새 반을 만들었습니다. 명단을 넣어 주세요.'); });
-$('#delClass').addEventListener('click', async () => { if (S.classes.length < 2) return; if (!await confirmBox(`"${esc(C().name)}" 반과 그 기록을 모두 지울까요?`, '지우기', true)) return; S.classes = S.classes.filter(c => c.id !== S.current); S.current = S.classes[0].id; save(); renderAll(); });
-$('#exportBk').addEventListener('click', () => { S.lastBackup = new Date().toISOString(); save(); download(`교실자리배치_백업_${today()}.json`, new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); renderSettings(); });
+$('#exportBk').addEventListener('click', () => { S.lastBackup = new Date().toISOString(); save(); download(`두근두근자리뽑기_백업_${today()}.json`, new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); renderSettings(); });
 $('#importBk').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return; e.target.value = '';
   try {
@@ -621,7 +612,6 @@ $('#clExit').addEventListener('click', async () => {
 
 // ---------- 전체 ----------
 function renderAll() {
-  renderClassSel();
   if (tab === 'seat') renderSeat();
   if (tab === 'students') renderStudents();
   if (tab === 'layout') renderLayout();

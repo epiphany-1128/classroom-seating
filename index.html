@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>교실 자리 배치</title>
-<meta name="claude:search" content="담임교사를 위한 교실 자리 배치 웹앱입니다. 학생 명단을 붙여넣거나 엑셀로 올리고, 분단과 줄을 교실에 맞게 설정하고, 분리·짝·자리 고정·앞줄 조건을 넣어 자동으로 자리를 배치하거나 직접 옮깁니다. 교실 모드에서는 3, 2, 1 카운트다운 뒤 이름이 적힌 연보라·민트 포스트잇이 오트밀색 교실 바닥 위로 촤라락 펼쳐집니다. 기록 저장과 복원, 이미지 저장, 인쇄, 백업을 지원합니다.">
+<meta name="claude:search" content="담임교사를 위한 교실 자리 배치 웹앱입니다. 학생 명단을 붙여넣거나 엑셀로 올리고, 분단과 줄을 교실에 맞게 설정하고, 분리·짝·자리 고정·앞줄 조건을 넣어 자동으로 자리를 배치하거나 직접 옮깁니다. 자리 뽑기 화면에서는 3, 2, 1 카운트다운 뒤 이름이 적힌 연보라·민트 포스트잇이 오트밀색 교실 바닥 위로 촤라락 펼쳐집니다. 기록 저장과 복원, 이미지 저장, 인쇄, 백업을 지원합니다.">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="artifact-thumbnail" href="og-image.png">
@@ -123,7 +123,7 @@ td input{width:100%;min-height:40px}
 .cols>div p{margin:0 0 4px;font-weight:700}
 .editstage{height:min(62vh,560px);min-height:300px;display:flex;justify-content:center;align-items:center}
 
-/* 교실 모드 */
+/* 자리 뽑기 화면 */
 #cl{position:fixed;inset:0;background:#fff;z-index:40;display:none;flex-direction:column}
 #cl.on{display:flex}
 #clStage{flex:1;display:flex;justify-content:center;align-items:center;padding:10px}
@@ -166,7 +166,7 @@ td input{width:100%;min-height:40px}
   <div class="right">
     <label class="muted" for="classSel">반</label>
     <select id="classSel"></select>
-    <button class="btn main" id="goClass" type="button">교실 모드 시작</button>
+    <button class="btn main" id="goClass" type="button">자리 뽑기 시작</button>
   </div>
 </header>
 <nav role="tablist">
@@ -247,7 +247,7 @@ td input{width:100%;min-height:40px}
 <section class="panel" id="p-rules">
   <div class="card" style="border-color:#c7d2fe;background:#f5f7ff">
     <h3>교사가 전체 직접 지정</h3>
-    <p class="muted">무작위로 뽑지 않고 선생님이 모든 학생의 자리를 정합니다. 교실 모드에서 "자리 뽑기"를 누르면 3·2·1 뒤에 정해 둔 자리가 그대로 공개됩니다.</p>
+    <p class="muted">무작위로 뽑지 않고 선생님이 모든 학생의 자리를 정합니다. "자리 뽑기 시작"을 누르면 3·2·1 뒤에 정해 둔 자리가 그대로 공개됩니다.</p>
     <div class="row-f"><label class="row-f"><input type="checkbox" id="manualAll"> 교사 직접 지정 사용</label><button class="btn main" id="goManual" type="button">자리 직접 지정하러 가기</button></div>
     <p class="muted" id="manualInfo" style="margin-top:8px"></p>
   </div>
@@ -293,7 +293,7 @@ td input{width:100%;min-height:40px}
 <section class="panel" id="p-history">
   <div class="card">
     <h2>배치 기록</h2>
-    <p class="muted">교실 모드에서 뽑으면 자동으로 저장됩니다. "복원"을 누르면 그때 자리로 되돌립니다.</p>
+    <p class="muted">"자리 뽑기 시작"에서 뽑으면 자동으로 저장됩니다. "복원"을 누르면 그때 자리로 되돌립니다.</p>
     <ul class="list" id="histList"></ul>
   </div>
 </section>
@@ -319,7 +319,7 @@ td input{width:100%;min-height:40px}
   </div>
 </section>
 
-<div id="cl" aria-label="교실 모드">
+<div id="cl" aria-label="자리 뽑기 화면">
   <div class="cltop">
     <button class="ghostbtn" id="clView" type="button">교사 시점</button>
     <button class="ghostbtn" id="clRedo" type="button" title="다시 뽑기" aria-label="다시 뽑기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>

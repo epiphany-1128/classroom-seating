@@ -574,7 +574,7 @@ $('#wipe').addEventListener('click', async () => {
   S = emptyState(); save(); renderAll(); toast('모두 지웠습니다.');
 });
 
-// ---------- 교실 모드 ----------
+// ---------- 자리 뽑기 화면 ----------
 let clDrawn = null, clHistId = null, busy = false;
 function renderCl(reveal) {
   const cls = C();
@@ -613,7 +613,7 @@ $('#drawBtn').addEventListener('click', doDraw);
 $('#clRedo').addEventListener('click', doDraw);
 $('#clView').addEventListener('click', () => { S.cview = S.cview === 'teacher' ? 'student' : 'teacher'; save(); renderCl(false); });
 $('#clExit').addEventListener('click', async () => {
-  if (!await confirmBox('교실 모드를 나갈까요?', '나가기')) return;
+  if (!await confirmBox('자리 뽑기 화면을 나갈까요?', '나가기')) return;
   $('#cl').classList.remove('on');
   try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
   renderAll();

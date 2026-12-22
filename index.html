@@ -159,9 +159,19 @@ td input{width:100%;min-height:40px}
  .panel{padding:10px 10px 40px}
 }
 @media(prefers-reduced-motion:reduce){.seat.reveal,#cd span{animation:none}}
+/* 시작 그림 화면: 주소로 들어오면 먼저 보이고, 누르면 메뉴로 */
+#intro{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,28px);padding:16px;background:#fbecd3;cursor:pointer;transition:opacity .45s ease}
+#intro img{display:block;width:min(100%,calc((100vh - 120px)*1200/630));height:auto;border-radius:18px;box-shadow:0 12px 40px rgba(120,80,30,.18)}
+#intro .btn{min-height:56px;padding:0 34px;font-size:20px;border-radius:999px}
+#intro.bye{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#intro{transition:none}}
 </style>
 </head>
 <body>
+<div id="intro" role="dialog" aria-label="두근두근 자리뽑기 시작 화면">
+  <img src="og-image.png" width="1200" height="630" alt="교실 칠판에 두근두근 자리뽑기라고 쓰여 있는 그림">
+  <button class="btn main" id="introStart" type="button">시작하기</button>
+</div>
 <header>
   <h1><img src="favicon-32.png" alt="">두근두근 자리뽑기</h1>
   <div class="right">
@@ -331,5 +341,24 @@ td input{width:100%;min-height:40px}
 
 <script src="html-to-image.js"></script>
 <script src="app.js"></script>
+<script>
+// 시작 그림 화면 닫기: 그림이나 버튼을 누르거나 Enter·Space·Esc
+(() => {
+  const intro = document.getElementById('intro');
+  const behind = [...document.body.children].filter(el => el !== intro && el.tagName !== 'SCRIPT');
+  behind.forEach(el => { el.inert = true; });
+  const close = () => {
+    if (intro.classList.contains('bye')) return;
+    intro.classList.add('bye');
+    behind.forEach(el => { el.inert = false; });
+    document.removeEventListener('keydown', onKey);
+    setTimeout(() => intro.remove(), 500);
+  };
+  const onKey = e => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); close(); } };
+  intro.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  document.getElementById('introStart').focus();
+})();
+</script>
 </body>
 </html>

@@ -168,7 +168,8 @@ function diagnose(cls) {
 // ---------- 교실 그리기 ----------
 const CLIP = `<svg class="clip" viewBox="0 0 12 32" aria-hidden="true"><path d="M3 9V25a3 3 0 0 0 6 0V5a4.5 4.5 0 0 0-9 0v19" fill="none" stroke="var(--clip)" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 const DESK = `<div class="desk"><svg viewBox="0 0 260 90" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dca468"/><stop offset="1" stop-color="#b87a3f"/></linearGradient></defs><polygon points="14,12 246,12 236,82 24,82" fill="url(#dkg)"/><rect x="44" y="22" width="172" height="50" rx="4" fill="#e2b07a" stroke="#9c6630" stroke-opacity=".55" stroke-width="2"/><rect x="0" y="0" width="260" height="13" rx="3" fill="#b9793c"/><rect x="0" y="0" width="260" height="5" rx="2" fill="#e3ae72"/><rect x="18" y="82" width="224" height="8" rx="2" fill="#8a5a2b"/></svg><span>교탁</span><img class="plant" src="plant.png" alt=""></div>`;
-const tone = c => c % 2 ? 'purple' : 'mint';
+// 분단 색: 연보라 → 민트 → 연핑크 → 하늘색 순서로 반복
+const tone = c => ['purple', 'mint', 'pink', 'sky'][(c - 1) % 4];
 function roomHTML(cls, A, view, o = {}) {
   const T = view === 'teacher', cols = cls.layout.cols, Cn = cols.length, R = Math.max(1, ...cols);
   let order = [...Array(Cn).keys()].map(i => i + 1);
@@ -209,11 +210,11 @@ function draw(roomEl, cls, A, view, o) {
   roomEl.className = r.cls; roomEl.innerHTML = r.html;
   fit(roomEl.parentElement, roomEl, cls); fitNames(roomEl);
 }
-function fit(stage, room, cls, W, H) {
+function fit(stage, room, cls, W, H, max = 190) {
   W = W || stage.clientWidth - 16; H = H || stage.clientHeight - 16;
   const Cn = cls.layout.cols.length, R = Math.max(1, ...cls.layout.cols);
   const sw = W / (Cn * 2.1 + (Cn - 1) * .42 + 1.0), sh = H / (R * 1.0 + (R - 1) * .24 + 3.3);
-  room.style.setProperty('--s', Math.max(24, Math.min(sw, sh, 190)) + 'px');
+  room.style.setProperty('--s', Math.max(24, Math.min(sw, sh, max)) + 'px');
 }
 function fitNames(room) {
   room.querySelectorAll('.nm').forEach(el => {
@@ -348,11 +349,27 @@ $('#png').addEventListener('click', async () => {
   wrap.remove();
 });
 $('#print').addEventListener('click', () => {
+  // A4 가로 한 장에 배치도를 꽉 채워 인쇄
   const pa = $('#printArea'), cls = C();
-  pa.innerHTML = `<h2 style="text-align:center;margin:0 0 6px">자리 배치표 (${today()})</h2><div id="prStage" style="width:1050px;height:640px;display:flex;justify-content:center;align-items:center;margin:0 auto"><div class="room" id="prRoom"></div></div>`;
+  pa.innerHTML = `<div class="pr-page"><h2 class="pr-title">자리 배치표 (${today()})</h2><div class="pr-stage" id="prStage"><div class="room" id="prRoom"></div></div></div>`;
   pa.style.display = 'block';
-  const room = $('#prRoom'), r = roomHTML(cls, cls.assign, S.view, { mode: 'class' });
-  room.className = r.cls; room.innerHTML = r.html; fit($('#prStage'), room, cls, 1030, 620); fitNames(room);
+  const stage = $('#prStage'), room = $('#prRoom'), r = roomHTML(cls, cls.assign, S.view, { mode: 'class' });
+  room.className = r.cls; room.innerHTML = r.html;
+  fit(stage, room, cls, stage.clientWidth - 8, stage.clientHeight - 8, 1000);
+  // 남는 공간이 없을 때까지 자리를 키움 (넘치지 않는 가장 큰 크기 찾기)
+  const floor = room.querySelector('.floor'), seats = room.querySelector('.seats');
+  const over = () => {
+    const pad = parseFloat(getComputedStyle(floor).paddingLeft) * 2;
+    return room.scrollHeight > room.clientHeight + 1 || floor.scrollHeight > floor.clientHeight + 1
+      || seats.offsetWidth > floor.clientWidth - pad + 1;
+  };
+  let lo = parseFloat(room.style.getPropertyValue('--s')), hi = lo * 3;
+  for (let k = 0; k < 18; k++) {
+    const mid = (lo + hi) / 2;
+    room.style.setProperty('--s', mid + 'px');
+    if (over()) hi = mid; else lo = mid;
+  }
+  room.style.setProperty('--s', lo * .98 + 'px'); fitNames(room);
   pa.style.display = '';
   try { window.print(); } catch (e) { toast('이 화면에서는 인쇄할 수 없습니다.'); }
 });
